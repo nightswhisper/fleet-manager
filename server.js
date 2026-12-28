@@ -240,7 +240,13 @@ async function main() {
     process.exit(1);
   }
   const { Pool } = require("pg");
-  const pool = new Pool({ connectionString: database, ssl: database.includes("localhost") ? false : { rejectUnauthorized: false } });
+  // Newer pg treats sslmode=require as verify-full. Aiven's CA is not in Node's trust store,
+  // so strip sslmode and disable verification here instead.
+  const cleaned = database.replace(/([?&])sslmode=[^&]*/g, "$1").replace(/[?&]$/, "");
+  const pool = new Pool({
+    connectionString: cleaned,
+    ssl: cleaned.includes("localhost") ? false : { rejectUnauthorized: false },
+  });
   const store = pgStore(pool);
   await store.init();
   const steamids = String(process.env.BOT_STEAMIDS || "").split(",").map((id) => id.trim()).filter(Boolean);
