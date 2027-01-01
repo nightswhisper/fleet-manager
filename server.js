@@ -145,6 +145,19 @@ function createApp(store, opts) {
         res.end(JSON.stringify({ ok: true, bots: bots.length, assignedAt: saved ? saved.at : 0 }));
         return;
       }
+      // Phone-friendly bookmark trigger. Use a separate secret from MANAGER_TOKEN.
+      if (req.method === "GET" && url.pathname === "/trigger-reassign") {
+        const linkToken = process.env.REASSIGN_LINK_TOKEN || "";
+        if (!linkToken || !sameToken(url.searchParams.get("key") || "", linkToken)) {
+          res.writeHead(401, { "content-type": "text/plain; charset=utf-8" });
+          res.end("unauthorized");
+          return;
+        }
+        const result = await reassign("manual-bookmark");
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        res.end(JSON.stringify(result));
+        return;
+      }
       const bearer = String(req.headers.authorization || "").replace(/^Bearer /, "");
       if (!sameToken(bearer, token)) {
         res.writeHead(401);
